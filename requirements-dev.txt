@@ -1,0 +1,8 @@
+-r requirements.txt
+
+# Typing / editor support (stricter than blanket pyright ignores)
+django-stubs
+django-stubs-ext
+djangorestframework-stubs
+
+

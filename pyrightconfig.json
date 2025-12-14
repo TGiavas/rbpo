@@ -1,0 +1,10 @@
+{
+  "venvPath": ".",
+  "venv": ".venv",
+  "include": ["backend"],
+  "exclude": ["**/node_modules", "**/__pycache__", ".venv", "var", "dist", "build"],
+  "reportMissingImports": true,
+  "reportMissingTypeStubs": false
+}
+
+

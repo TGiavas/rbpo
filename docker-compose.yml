@@ -1,0 +1,84 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: rpbo
+      POSTGRES_USER: rpbo
+      POSTGRES_PASSWORD: rpbo
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rpbo -d rpbo"]
+      interval: 2s
+      timeout: 2s
+      retries: 20
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  api:
+    build: .
+    working_dir: /app/backend
+    command: python manage.py runserver 0.0.0.0:8000
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings
+      SECRET_KEY: dev-insecure-secret-key
+      DEBUG: "1"
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_NAME: rpbo
+      DB_USER: rpbo
+      DB_PASSWORD: rpbo
+      CELERY_BROKER_URL: amqp://guest:guest@rabbitmq:5672//
+      CELERY_RESULT_BACKEND: rpc://
+      CELERY_TASK_ALWAYS_EAGER: "0"
+      CELERY_TASK_EAGER_PROPAGATES: "1"
+    volumes:
+      - .:/app
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  worker:
+    build: .
+    working_dir: /app/backend
+    command: celery -A config worker -l INFO
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings
+      SECRET_KEY: dev-insecure-secret-key
+      DEBUG: "0"
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_NAME: rpbo
+      DB_USER: rpbo
+      DB_PASSWORD: rpbo
+      CELERY_BROKER_URL: amqp://guest:guest@rabbitmq:5672//
+      CELERY_RESULT_BACKEND: rpc://
+      CELERY_TASK_ALWAYS_EAGER: "0"
+      CELERY_TASK_EAGER_PROPAGATES: "1"
+    volumes:
+      - .:/app
+    depends_on:
+      db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
+
+
